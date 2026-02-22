@@ -5,8 +5,12 @@ import (
 	"fmt"
 	"golitedb/internal/command"
 	"golitedb/internal/memtable"
+	"golitedb/internal/sstable"
 	"golitedb/internal/wal"
 	"os"
+	"sort"
+	"strings"
+	"time"
 )
 
 func main() {
@@ -16,6 +20,7 @@ func main() {
 	mt := memtable.New()
 
 	walPath := "data/wal.log"
+	const flushThreshold = 1024
 
 	w, err := wal.New(walPath)
 	if err != nil {
@@ -88,14 +93,80 @@ func main() {
 				mt.Set(cmd.Key, cmd.Value)
 				fmt.Println("OK")
 
+				// flush to SSTable on threshold reach
+				if mt.Size() >= flushThreshold {
+					fmt.Println("flushing memtable to SSTable...")
+
+					// create unique filename
+					filename := fmt.Sprintf("data/sstable-%d.db", time.Now().UnixNano())
+
+					//write snapshot
+					if err := sstable.Write(filename, mt.Snapshot()); err != nil {
+						fmt.Println("sstable write error:", err)
+						continue
+					}
+
+					// reset memtable
+					mt.Reset()
+
+					// reset WAL
+					if err := w.Reset(); err != nil {
+						fmt.Println("Wal reset error:", err)
+						continue
+					}
+
+					fmt.Println("flush complete")
+
+				}
+
 			}
 
 		case command.CommandGet:
-			val, ok := mt.Get(cmd.Key)
-			if !ok {
-				fmt.Println("(Not-Found)")
-			} else {
-				fmt.Println(val)
+			{
+				// 1️⃣ Check memtable first
+				val, ok := mt.Get(cmd.Key)
+				if ok {
+					fmt.Println(val)
+					break
+				}
+
+				// 2️⃣ Check SSTables (newest first)
+				files, err := os.ReadDir("data")
+				if err != nil {
+					fmt.Println("read dir error:", err)
+					break
+				}
+
+				// collect sstable files
+				var sstFiles []string
+				for _, f := range files {
+					name := f.Name()
+					if strings.HasPrefix(name, "sstable-") && strings.HasSuffix(name, ".db") {
+						sstFiles = append(sstFiles, "data/"+name)
+					}
+				}
+
+				// sort newest first (reverse lexicographically works due to timestamp naming)
+				sort.Sort(sort.Reverse(sort.StringSlice(sstFiles)))
+
+				found := false
+
+				for _, path := range sstFiles {
+					val, ok, err := sstable.Get(path, cmd.Key)
+					if err != nil {
+						fmt.Println("sstable read error:", err)
+						break
+					}
+					if ok {
+						fmt.Println(val)
+						found = true
+						break
+					}
+				}
+
+				if !found {
+					fmt.Println("(nil)")
+				}
 			}
 
 		case command.CommandDelete:

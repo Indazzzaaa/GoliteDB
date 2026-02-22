@@ -58,3 +58,29 @@ func (w *WAL) Replay(handler func(string) error) error {
 	return scanner.Err()
 
 }
+
+// Reset truncates the WAL file
+func (w *WAL) Reset() error {
+	path := w.file.Name()
+
+	// Close existing file
+	// Re: windows does not allow to trucate opened file handler
+	if err := w.file.Close(); err != nil {
+		return err
+	}
+
+	// Reopen with truncate flag
+	file, err := os.OpenFile(
+		path,
+		os.O_CREATE|os.O_TRUNC|os.O_RDWR,
+		0644,
+	)
+
+	if err != nil {
+		return err
+	}
+
+	w.file = file
+
+	return err
+}
