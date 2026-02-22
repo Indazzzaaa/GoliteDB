@@ -8,10 +8,10 @@
 
 ### Hour 1-3 — Memtable (In-Memory DB)
 
-- [ ] Create in-memory key-value store (map)
-- [ ] Implement `SET`
-- [ ] Implement `GET`
-- [ ] Implement `DELETE`
+- [x] Create in-memory key-value store (map)
+- [x] Implement `SET`
+- [x] Implement `GET`
+- [x] Implement `DELETE`
 
 ### Hour 3-5 — WAL (Crash Recovery)
 
