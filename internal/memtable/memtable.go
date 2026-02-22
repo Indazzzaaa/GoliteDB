@@ -1,5 +1,7 @@
 package memtable
 
+const Tombstone = "__TOMBSTONE__"
+
 // MemTable represents the in-memory key-value store
 type MemTable struct {
 	data map[string]string
@@ -17,7 +19,7 @@ func (m *MemTable) Size() int {
 	return m.size
 }
 
-//Set inserts or updates a key-value pair
+// Set inserts or updates a key-value pair
 func (m *MemTable) Set(key string, value string) {
 
 	oldValue, exists := m.data[key]
@@ -40,21 +42,33 @@ func (m *MemTable) Set(key string, value string) {
 // Second return value indicates whether key exists.
 func (m *MemTable) Get(key string) (string, bool) {
 	val, ok := m.data[key]
-	return val, ok
+	if !ok {
+		return "", false
+	}
+
+	if val == Tombstone {
+		return "", false
+	}
+
+	return val, true
 }
 
 // Delete removes a key  from the memtable
 func (m *MemTable) Delete(key string) {
 	oldValue, exists := m.data[key]
-	if !exists {
-		return
+
+	if exists {
+		// adjust size (remove old value size only)
+		m.size -= len(oldValue)
+	} else {
+		// new key being marked deleted → add key size
+		m.size += len(key)
 	}
 
-	// subtract key + value
-	m.size -= len(key)
-	m.size -= len(oldValue)
+	// add tombstone value size
+	m.size += len(Tombstone)
 
-	delete(m.data, key)
+	m.data[key] = Tombstone
 }
 
 // Snapshot returns a copy of current data.

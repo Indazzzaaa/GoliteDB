@@ -20,7 +20,7 @@ func main() {
 	mt := memtable.New()
 
 	walPath := "data/wal.log"
-	const flushThreshold = 1024
+	const flushThreshold = 128
 
 	w, err := wal.New(walPath)
 	if err != nil {
@@ -116,6 +116,33 @@ func main() {
 					}
 
 					fmt.Println("flush complete")
+
+					// Check if too many SSTables
+					files, _ := os.ReadDir("data")
+
+					var sstFiles []string
+					for _, f := range files {
+						name := f.Name()
+						if strings.HasPrefix(name, "sstable-") && strings.HasSuffix(name, ".db") {
+							sstFiles = append(sstFiles, "data/"+name)
+						}
+					}
+
+					if len(sstFiles) >= 3 {
+						fmt.Println("running compaction...")
+
+						newFile := fmt.Sprintf("data/sstable-compacted-%d.db", time.Now().UnixNano())
+
+						if err := sstable.Compact(sstFiles, newFile); err != nil {
+							fmt.Println("compaction error:", err)
+						} else {
+							// delete old files
+							for _, path := range sstFiles {
+								os.Remove(path)
+							}
+							fmt.Println("compaction complete")
+						}
+					}
 
 				}
 

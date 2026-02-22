@@ -77,6 +77,9 @@ func Get(path string, key string) (string, bool, error) {
 
 		if currentKey == key {
 			if len(parts) == 2 {
+				if parts[1] == "__TOMBSTONE__" {
+					return "", false, nil
+				}
 				return parts[1], true, nil
 			}
 			return "", true, nil
@@ -90,4 +93,48 @@ func Get(path string, key string) (string, bool, error) {
 	}
 
 	return "", false, nil
+}
+
+// Compact merges multiple SSTables into one.
+func Compact(paths []string, outputPath string) error {
+	merged := make(map[string]string)
+
+	// Newest first
+	sort.Sort(sort.Reverse(sort.StringSlice(paths)))
+
+	for _, path := range paths {
+		file, err := os.Open(path)
+		if err != nil {
+			return err
+		}
+
+		scanner := bufio.NewScanner(file)
+		for scanner.Scan() {
+			line := scanner.Text()
+			parts := strings.SplitN(line, "=", 2)
+			if len(parts) != 2 {
+				continue
+			}
+
+			key := parts[0]
+			value := parts[1]
+
+			// Only set if not already seen (newest wins)
+			if _, exists := merged[key]; !exists {
+				merged[key] = value
+			}
+		}
+
+		file.Close()
+	}
+
+	// Remove tombstones
+	for k, v := range merged {
+		if v == "__TOMBSTONE__" {
+			delete(merged, k)
+		}
+	}
+
+	// Write merged result
+	return Write(outputPath, merged)
 }

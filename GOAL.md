@@ -2,41 +2,41 @@
 
 ### Hour 0-1 — CLI Shell
 
-* [X] Implement basic REPL loop
-* [X] Parse commands (`SET`, `GET`, `DELETE`, `EXIT`)
-* [X] Print responses
+- [x] Implement basic REPL loop
+- [x] Parse commands (`SET`, `GET`, `DELETE`, `EXIT`)
+- [x] Print responses
 
 ### Hour 1-3 — Memtable (In-Memory DB)
 
-* [X] Create in-memory key-value store (map)
-* [X] Implement `SET`
-* [X] Implement `GET`
-* [X] Implement `DELETE`
+- [x] Create in-memory key-value store (map)
+- [x] Implement `SET`
+- [x] Implement `GET`
+- [x] Implement `DELETE`
 
 ### Hour 3-5 — WAL (Crash Recovery)
 
-* [X] Append operations to log file
-* [X] Flush (fsync) on write
-* [X] Replay log on startup
+- [x] Append operations to log file
+- [x] Flush (fsync) on write
+- [x] Replay log on startup
 
 ### Hour 5-8 — SSTable Persistence
 
-* [ ] Detect memtable size threshold
-* [ ] Flush memtable to disk
-* [ ] Write sorted key-value pairs
-* [ ] Clear memtable after flush
+- [x] Detect memtable size threshold
+- [x] Flush memtable to disk
+- [x] Write sorted key-value pairs
+- [x] Clear memtable after flush
 
 ### Hour 8-10 — Index + Disk Reads
 
-* [ ] Build in-memory sparse index
-* [ ] Implement binary search on SSTable
-* [ ] Read values from disk
+- [ ] Build in-memory sparse index
+- [x] Implement binary search on SSTable
+- [x] Read values from disk
 
 ### Hour 10-12 — Compaction
 
-* [ ] Merge multiple SSTables
-* [ ] Remove deleted keys
-* [ ] Replace old files safely
+- [x] Merge multiple SSTables
+- [x] Remove deleted keys
+- [x] Replace old files safely
 
 # What We are building?
 
@@ -91,11 +91,11 @@ MemTable → Index → SSTable
 
 ## Goal Is to Learn
 
-* fsync vs buffered writes
-* append-only durability
-* crash recovery
-* immutable storage
-* indexing strategy
-* compaction
-* IO patterns (sequential vs random)
-* database tradeoffs
+- fsync vs buffered writes
+- append-only durability
+- crash recovery
+- immutable storage
+- indexing strategy
+- compaction
+- IO patterns (sequential vs random)
+- database tradeoffs
